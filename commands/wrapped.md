@@ -1,19 +1,22 @@
 !STATS=$(python3 ~/.claude/plugins/claude-code-wrapped/scripts/wrapped.py collect --year ${1:-2025}) && STATS_FILE=$(mktemp) && echo "$STATS" > $STATS_FILE && echo "$STATS"
 
-I've collected your Claude Code usage statistics for ${1:-2025}. Let me analyze the data above and generate your personalized Wrapped visualization.
+Generate Claude Code Wrapped for ${1:-2025}. The stats above contain sample_prompts that reveal the developer's work patterns.
 
-Based on the sample_prompts in the stats, I'll:
+IMPORTANT: You MUST complete these 3 analysis steps, then run the generate command with the insights JSON:
 
-1. **Classify problem types**: Categorize the prompts into debugging, feature_building, refactoring, documentation, testing, data_analysis, infrastructure, investigation, and other
+**Step 1 - Problem Types**: Based on sample_prompts, estimate counts for each category:
+- debugging, feature_building, refactoring, documentation, testing, data_analysis, infrastructure, investigation, other
 
-2. **Create your developer archetype**: Come up with a creative archetype name and description (format: "The [Name]" - [description in second person])
+**Step 2 - Developer Archetype**: Create a creative archetype like:
+- "The Midnight Architect" - You build your best features when the world is quiet
+- "The Bug Whisperer" - You have an uncanny ability to track down the root cause
 
-3. **Write a working narrative**: Describe what it's like working with you from my perspective (3-4 sentences, second person, warm and specific)
+**Step 3 - Working Narrative**: Write 3-4 sentences from Claude's perspective about what it's like working with this developer. Use "you/your". Be warm and specific.
 
-After analyzing, I'll generate the HTML visualization by running:
+**Step 4 - Generate HTML**: After completing steps 1-3, you MUST run this command with your insights:
 
 ```bash
-python3 ~/.claude/plugins/claude-code-wrapped/scripts/wrapped.py generate --year ${1:-2025} --stats-file $STATS_FILE --insights '<insights_json>' --open
+python3 ~/.claude/plugins/claude-code-wrapped/scripts/wrapped.py generate --year ${1:-2025} --stats-file $STATS_FILE --insights '{"problem_types": {"debugging": N, "feature_building": N, "refactoring": N, "other": N}, "archetype": "The [Name] - [description]", "narrative": "[Your 3-4 sentence narrative]"}' --open
 ```
 
-Let me analyze your coding patterns now...
+Replace the placeholder values with your actual analysis. The HTML will auto-open in the browser.

@@ -144,19 +144,19 @@ class DataAggregator:
         stats_cache = self.reader.read_stats_cache()
         history = self.reader.read_history()
 
-        # Get basic counts
-        total_sessions = stats_cache.get('totalSessions', 0)
-        total_messages = len(history)
-
         # Get daily activity for the year
         daily_activity = stats_cache.get('dailyActivity', [])
 
-        # Convert list to dict and filter by year
+        # Convert list to dict and filter by year, also sum messages and sessions
         year_activity = {}
+        total_messages = 0
+        total_sessions = 0
         for entry in daily_activity:
             date = entry.get('date', '')
             if date.startswith(str(self.reader.year)):
                 year_activity[date] = entry.get('messageCount', 0)
+                total_messages += entry.get('messageCount', 0)
+                total_sessions += entry.get('sessionCount', 0)
 
         days_active = len(year_activity)
 

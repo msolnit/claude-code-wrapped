@@ -230,14 +230,39 @@ class DataAggregator:
         return round(max_duration, 1)
 
     def compute_project_insights(self) -> dict:
-        """Analyze project patterns"""
-        history = self.reader.read_history()
+        """Analyze project patterns from projects/ directory"""
+        projects_dir = self.reader.claude_dir / 'projects'
+
+        if not projects_dir.exists():
+            return {
+                'unique_projects': 0,
+                'most_worked_project': None,
+                'top_projects': []
+            }
 
         project_counts = defaultdict(int)
-        for entry in history:
-            project = entry.get('project')
-            if project:
-                project_counts[project] += 1
+        year_str = str(self.reader.year)
+
+        # Count messages from each project's session files
+        for project_dir in projects_dir.iterdir():
+            if not project_dir.is_dir():
+                continue
+
+            for session_file in project_dir.glob('*.jsonl'):
+                try:
+                    with open(session_file, 'r') as f:
+                        for line in f:
+                            try:
+                                entry = json.loads(line)
+                                # Filter by year from timestamp
+                                timestamp = entry.get('timestamp', '')
+                                if timestamp and timestamp.startswith(year_str):
+                                    # Convert dir name back to readable path
+                                    project_counts[project_dir.name] += 1
+                            except json.JSONDecodeError:
+                                continue
+                except IOError:
+                    continue
 
         if not project_counts:
             return {
@@ -249,13 +274,23 @@ class DataAggregator:
         # Sort by message count
         sorted_projects = sorted(project_counts.items(), key=lambda x: x[1], reverse=True)
 
-        # Extract project names from paths
+        # Extract project names from directory names
         top_projects = []
-        for project_path, count in sorted_projects[:5]:
-            project_name = Path(project_path).name
+        for project_dir_name, count in sorted_projects[:5]:
+            # Convert -Users-matt-solnit-Documents-PearlHealth-project to project name
+            # Directory names like: -Users-matt-solnit-Tools-Jen-COA
+            parts = project_dir_name.replace('-Users-matt-solnit-', '').split('-')
+            # Remove common prefixes like Documents, Tools
+            while len(parts) > 1 and parts[0] in ('Documents', 'Tools'):
+                parts.pop(0)
+            # If only PearlHealth remains, keep it; otherwise remove it as prefix
+            if len(parts) > 1 and parts[0] == 'PearlHealth':
+                parts.pop(0)
+            # Join remaining parts (handles names like "Jen-COA" or "roster-management")
+            project_name = '-'.join(parts) if parts else project_dir_name
             top_projects.append({
                 'name': project_name,
-                'path': project_path,
+                'path': project_dir_name,
                 'message_count': count
             })
 

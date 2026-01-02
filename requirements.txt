@@ -11,3 +11,6 @@
 
 # Optional: For AI-powered insights (prompting style, developer archetype, etc.)
 anthropic>=0.18.0
+
+# Optional: For loading API key from .env file
+python-dotenv>=1.0.0

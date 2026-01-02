@@ -476,15 +476,6 @@ class LLMInsightsGenerator:
             print("Install with: pip install anthropic")
             return None
 
-        print("  Analyzing prompting style...")
-        prompting_style = self.analyze_prompting_style(history)
-
-        print("  Discovering communication quirks...")
-        communication_quirks = self.analyze_communication_quirks(history)
-
-        print("  Understanding work style...")
-        work_style = self.analyze_work_style(history, stats)
-
         print("  Classifying problem types...")
         problem_types = self.classify_problem_types(history)
 
@@ -495,9 +486,6 @@ class LLMInsightsGenerator:
         working_with_you = self.generate_working_with_narrative(history, stats)
 
         return {
-            'prompting_style': prompting_style,
-            'communication_quirks': communication_quirks,
-            'work_style': work_style,
             'problem_types': problem_types,
             'developer_archetype': developer_archetype,
             'working_with_you': working_with_you
@@ -1060,7 +1048,6 @@ class WrappedApp {
         }
 
         slides.push({ id: 'streak', title: 'Your longest streak', content: this.formatNumber(this.data.time_patterns.longest_streak) + ' days', subtitle: 'Keep it going!' });
-        slides.push({ id: 'heatmap', title: 'Your coding patterns', subtitle: 'Each cell shows activity by day of week and hour (hover for details)', chart: 'heatmap' });
 
         // Add productivity if available
         if (this.data.productivity_stats.tasks_completed > 0 || this.data.productivity_stats.files_edited > 0) {
@@ -1083,15 +1070,6 @@ class WrappedApp {
 
         // Add LLM insights if available
         if (this.data.llm_insights) {
-            if (this.data.llm_insights.prompting_style) {
-                slides.push({ id: 'prompting-style', title: 'Your Prompting Style', text: this.data.llm_insights.prompting_style });
-            }
-            if (this.data.llm_insights.communication_quirks) {
-                slides.push({ id: 'quirks', title: 'Your Communication Quirks', text: this.data.llm_insights.communication_quirks });
-            }
-            if (this.data.llm_insights.work_style) {
-                slides.push({ id: 'work-style', title: 'Your Work Style', text: this.data.llm_insights.work_style });
-            }
             if (this.data.llm_insights.problem_types && Object.keys(this.data.llm_insights.problem_types).length > 0) {
                 slides.push({ id: 'problem-types', title: 'What You Built', chart: 'problems' });
             }

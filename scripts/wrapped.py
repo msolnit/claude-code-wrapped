@@ -73,9 +73,9 @@ class DataReader:
             for line in f:
                 try:
                     entry = json.loads(line.strip())
-                    # Filter by year
-                    if 'createdAt' in entry:
-                        timestamp = datetime.fromisoformat(entry['createdAt'].replace('Z', '+00:00'))
+                    # Filter by year - timestamp is Unix milliseconds
+                    if 'timestamp' in entry:
+                        timestamp = datetime.fromtimestamp(entry['timestamp'] / 1000)
                         if timestamp.year == self.year:
                             history.append(entry)
                 except json.JSONDecodeError:
@@ -215,8 +215,8 @@ class DataAggregator:
 
         for entry in history:
             session_id = entry.get('sessionId')
-            if session_id and 'createdAt' in entry:
-                timestamp = datetime.fromisoformat(entry['createdAt'].replace('Z', '+00:00'))
+            if session_id and 'timestamp' in entry:
+                timestamp = datetime.fromtimestamp(entry['timestamp'] / 1000)
                 sessions[session_id].append(timestamp)
 
         max_duration = 0.0
@@ -300,8 +300,8 @@ class DataAggregator:
         heatmap = defaultdict(int)
 
         for entry in history:
-            if 'createdAt' in entry:
-                timestamp = datetime.fromisoformat(entry['createdAt'].replace('Z', '+00:00'))
+            if 'timestamp' in entry:
+                timestamp = datetime.fromtimestamp(entry['timestamp'] / 1000)
                 day_of_week = timestamp.weekday()  # 0=Monday, 6=Sunday
                 hour = timestamp.hour
                 heatmap[f"{day_of_week}-{hour}"] += 1

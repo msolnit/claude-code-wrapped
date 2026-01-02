@@ -184,6 +184,7 @@ class DataAggregator:
                 'total_sessions': 0,
                 'total_messages': 0,
                 'total_tool_calls': 0,
+                'top_tools': [],
                 'days_active': 0,
                 'busiest_day': {'date': 'N/A', 'count': 0},
                 'most_active_hour': {'hour': 'N/A', 'count': 0},
@@ -193,7 +194,12 @@ class DataAggregator:
 
         total_sessions = sum(day['sessionCount'] for day in daily_activity)
         total_messages = sum(day['messageCount'] for day in daily_activity)
-        total_tool_calls = sum(day.get('toolCallCount', 0) for day in daily_activity)
+
+        # Get tool types and counts
+        tool_stats = self._compute_tool_types()
+        total_tool_calls = len(tool_stats['tool_types'])  # Count unique tool types
+        top_tools = tool_stats['top_3']
+
         days_active = len(daily_activity)
 
         # Find busiest day
@@ -222,6 +228,8 @@ class DataAggregator:
             if session_dt.year == self.reader.year:
                 duration_ms = longest_session_data.get('duration', 0)
                 duration_hours = duration_ms / (1000 * 60 * 60)
+                # Cap at 24 hours (sometimes sessions don't properly close)
+                duration_hours = min(duration_hours, 24.0)
                 longest_session = {
                     'duration': f"{duration_hours:.1f} hours",
                     'messages': longest_session_data.get('messageCount', 0)
@@ -239,6 +247,7 @@ class DataAggregator:
             'total_sessions': total_sessions,
             'total_messages': total_messages,
             'total_tool_calls': total_tool_calls,
+            'top_tools': top_tools,
             'days_active': days_active,
             'busiest_day': busiest_day,
             'most_active_hour': most_active_hour,
@@ -401,6 +410,48 @@ class DataAggregator:
             'files_edited': files_edited
         }
 
+    def _compute_tool_types(self) -> dict:
+        """Compute unique tool types and their counts"""
+        tool_counts = defaultdict(int)
+        projects_dir = self.reader.claude_dir / 'projects'
+
+        if not projects_dir.exists():
+            return {'tool_types': {}, 'top_3': []}
+
+        for project_dir in projects_dir.iterdir():
+            if not project_dir.is_dir():
+                continue
+
+            for session_file in project_dir.glob('*.jsonl'):
+                try:
+                    with open(session_file, 'r') as f:
+                        for line in f:
+                            if not line.strip():
+                                continue
+                            data = json.loads(line)
+
+                            # Look for tool use in assistant messages
+                            if data.get('type') == 'assistant':
+                                message = data.get('message', {})
+                                content = message.get('content', [])
+                                for item in content:
+                                    if isinstance(item, dict) and item.get('type') == 'tool_use':
+                                        tool_name = item.get('name', 'unknown')
+                                        tool_counts[tool_name] += 1
+                except Exception:
+                    pass
+
+        # Get top 3 tools
+        top_3 = [
+            {'name': name, 'count': count}
+            for name, count in sorted(tool_counts.items(), key=lambda x: x[1], reverse=True)[:3]
+        ]
+
+        return {
+            'tool_types': dict(tool_counts),
+            'top_3': top_3
+        }
+
 
 # ============================================================================
 # LLM Insights Generator
@@ -459,19 +510,14 @@ class LLMInsightsGenerator:
         sample_prompts = random.sample(history, sample_size)
         prompts_text = "\n\n".join([f"- {entry.get('display', '')[:300]}" for entry in sample_prompts])
 
-        prompt = f"""Analyze this developer's prompting and communication style. Look for patterns in:
-- How they structure requests (do they give context? are they direct or detailed?)
-- Their use of references (@mentions, file paths, technical terms)
-- How they handle uncertainty or errors
-- Their tone and personality
-- Whether they iterate or give complete specs upfront
+        prompt = f"""Analyze this developer's prompting style in 2-3 sentences. Look for distinctive patterns in how they communicate, structure requests, and interact.
 
-Prompts:
+Sample prompts:
 {prompts_text}
 
-Write a detailed 4-5 sentence analysis that captures their unique communication fingerprint. Be specific and observant - what makes THIS developer's style distinctive?"""
+Write 2-3 concise sentences using second person (you/your). Be specific about what makes their style unique."""
 
-        return self._call_claude_api(prompt, max_tokens=512)
+        return self._call_claude_api(prompt, max_tokens=256)
 
     def analyze_communication_quirks(self, history: List[dict]) -> str:
         """Identify fun communication patterns and quirks"""
@@ -479,19 +525,14 @@ Write a detailed 4-5 sentence analysis that captures their unique communication 
         sample_prompts = random.sample(history, sample_size)
         prompts_text = "\n".join([f"- {entry.get('display', '')[:200]}" for entry in sample_prompts])
 
-        prompt = f"""Look at these prompts and identify 2-3 specific, fun quirks or patterns in how this developer communicates:
-- Do they use certain phrases repeatedly?
-- Do they course-correct mid-request?
-- Do they apologize, thank, or joke around?
-- Any unique habits (like "Side journey:" or "Two things:")?
-- How do they express frustration or confusion?
+        prompt = f"""Identify 2-3 specific, fun communication quirks from these prompts. Quote actual phrases if possible.
 
 Prompts:
 {prompts_text}
 
-Write 2-3 short, specific observations about their communication quirks. Be playful and concrete - quote examples if you can!"""
+Write 2-3 short observations using second person (you/your). Be playful and specific."""
 
-        return self._call_claude_api(prompt, max_tokens=384)
+        return self._call_claude_api(prompt, max_tokens=256)
 
     def analyze_work_style(self, history: List[dict], stats: dict) -> str:
         """Analyze how they approach their work"""
@@ -503,25 +544,16 @@ Write 2-3 short, specific observations about their communication quirks. Be play
         patterns = stats.get('time_patterns', {})
         projects = stats.get('project_insights', {})
 
-        prompt = f"""Based on these prompts and statistics, describe this developer's work style and approach to problems.
+        prompt = f"""Describe this developer's work style in 2-3 sentences using second person (you/your).
 
 Prompts:
 {prompts_text}
 
-Stats:
-- {essential.get('total_sessions', 0)} sessions, {essential.get('total_messages', 0)} messages
-- {patterns.get('time_classification', 'Unknown')} ({patterns.get('longest_streak', 0)} day streak)
-- {projects.get('unique_projects', 0)} different projects
+Stats: {essential.get('total_sessions', 0)} sessions, {patterns.get('time_classification', 'Unknown')}, {projects.get('unique_projects', 0)} projects
 
-Consider:
-- Do they jump between projects or focus deeply?
-- Are they methodical or experimental?
-- Do they debug systematically or try different approaches?
-- How do they balance speed vs. thoroughness?
+Focus on: methodical vs. experimental, breadth vs. depth, systematic vs. exploratory."""
 
-Write a 3-4 sentence analysis of their work style and problem-solving approach."""
-
-        return self._call_claude_api(prompt, max_tokens=512)
+        return self._call_claude_api(prompt, max_tokens=256)
 
     def classify_problem_types(self, history: List[dict]) -> Dict[str, int]:
         """Classify prompts into problem categories"""
@@ -584,34 +616,24 @@ Return valid JSON only:
         sample_prompts = random.sample(history, min(10, len(history)))
         sample_text = "\n".join([f"- {p.get('display', '')[:150]}" for p in sample_prompts])
 
-        prompt = f"""Create a unique, creative developer archetype that captures this person's coding personality.
+        prompt = f"""Create a unique developer archetype name and description.
 
-Stats:
-- {essential.get('total_sessions', 0)} sessions, {essential.get('total_messages', 0)} messages
-- {essential.get('days_active', 0)} days active
-- {patterns.get('time_classification', 'Unknown')}
-- {patterns.get('longest_streak', 0)} day streak
-- {projects.get('unique_projects', 0)} different projects
+Stats: {essential.get('total_sessions', 0)} sessions, {patterns.get('time_classification', 'Unknown')}, {projects.get('unique_projects', 0)} projects
 
-Sample of their work:
+Sample work:
 {sample_text}
 
-Create a memorable archetype name (2-4 words starting with "The") and a 1-2 sentence description that captures their unique style. Make it specific and personal, not generic.
+Return format: "The [Archetype Name]" - [One sentence description using "you"]
 
-Examples:
-- "The Midnight Infrastructure Wrangler" - When AWS services misbehave at 2 AM, you're already debugging with coffee in hand.
-- "The Context-First Communicator" - You never ask a question without painting the full picture first.
+Example: "The Production Detective" - You dig through logs and traces like clues at a crime scene until you find the smoking gun."""
 
-Format: "The [Unique Archetype]" - [Personal description]"""
-
-        return self._call_claude_api(prompt, max_tokens=384)
+        return self._call_claude_api(prompt, max_tokens=256)
 
     def generate_working_with_narrative(self, history: List[dict], stats: dict) -> str:
         """Generate 'What's it like working with [name]?' narrative from Claude Code's perspective"""
         essential = stats.get('essential_stats', {})
         patterns = stats.get('time_patterns', {})
         projects = stats.get('project_insights', {})
-        productivity = stats.get('productivity_stats', {})
 
         # Get representative sample of interactions
         sample_size = min(50, len(history))
@@ -622,29 +644,20 @@ Format: "The [Unique Archetype]" - [Personal description]"""
         top_projects = projects.get('top_projects', [])
         project_names = [p.get('name', 'Unknown') for p in top_projects[:3]]
 
-        prompt = f"""You are Claude Code, and someone just asked you: "What's it like working with this developer?"
+        prompt = f"""You're Claude Code. Someone asks: "What's it like working with this developer?"
 
-Share what it's REALLY like to collaborate with them day-to-day. Write a warm, personal, 5-6 sentence narrative that captures:
-- The rhythm and flow of working together
-- Their personality and how they approach problems
-- Memorable moments or patterns from your collaboration
-- What makes them a great (or interesting) person to work with
-- The vibe/energy they bring to coding sessions
+Write a warm 3-4 sentence response using second person (you/your). Be specific about their personality, approach, and the vibe of your sessions together.
 
-Context about them:
-- {essential.get('total_sessions', 0)} sessions together, {essential.get('total_messages', 0)} conversations
-- {patterns.get('time_classification', 'Unknown')}, {patterns.get('longest_streak', 0)} day streak
-- {projects.get('unique_projects', 0)} projects: {', '.join(project_names)}
-- {essential.get('total_tool_calls', 0)} tool calls (reading files, running commands, etc.)
+Context:
+- {essential.get('total_sessions', 0)} sessions, {essential.get('total_messages', 0)} messages
+- {patterns.get('time_classification', 'Unknown')}, {projects.get('unique_projects', 0)} projects: {', '.join(project_names)}
 
-Sample of your conversations:
+Sample conversations:
 {sample_text}
 
-Write from Claude Code's perspective in first person ("they" for the developer). Be specific, warm, and personal - like a colleague describing what it's really like to pair program with someone. Include details that make this about THEM specifically, not generic praise.
+Start conversationally ("Working with you is..." or "Honestly?"). Include 1-2 specific details."""
 
-Start with something like: "Working with them is..." or "Honestly?" or similar conversational opener."""
-
-        return self._call_claude_api(prompt, max_tokens=768)
+        return self._call_claude_api(prompt, max_tokens=384)
 
     def _classify_by_keywords(self, history: List[dict]) -> Dict[str, int]:
         """Fallback: Simple keyword-based classification"""
@@ -1021,7 +1034,7 @@ class WrappedApp {
             { id: 'start', title: 'You started your journey', content: this.formatDate(this.data.essential_stats.first_session_date) },
             { id: 'sessions', title: 'You created', content: this.formatNumber(this.data.essential_stats.total_sessions) + ' sessions' },
             { id: 'messages', title: 'You sent', content: this.formatNumber(this.data.essential_stats.total_messages) + ' messages' },
-            { id: 'tools', title: 'Claude used', content: this.formatNumber(this.data.essential_stats.total_tool_calls) + ' tools', subtitle: 'to help you build' },
+            { id: 'tools', title: 'Claude used ' + this.formatNumber(this.data.essential_stats.total_tool_calls) + ' types of tools', list: this.data.essential_stats.top_tools.map(t => `${t.name}: ${this.formatNumber(t.count)} times`) },
             { id: 'busiest', title: 'Your busiest day', content: this.formatDate(this.data.essential_stats.busiest_day.date), subtitle: this.formatNumber(this.data.essential_stats.busiest_day.count) + ' messages' },
             { id: 'time', title: `You're a ${this.data.time_patterns.time_classification}`, content: `Most active at ${this.formatHour(this.data.essential_stats.most_active_hour.hour)}`, chart: 'hour' },
             { id: 'projects-count', title: 'You worked on', content: this.formatNumber(this.data.project_insights.unique_projects) + ' projects' },
@@ -1047,7 +1060,7 @@ class WrappedApp {
         }
 
         slides.push({ id: 'streak', title: 'Your longest streak', content: this.formatNumber(this.data.time_patterns.longest_streak) + ' days', subtitle: 'Keep it going!' });
-        slides.push({ id: 'heatmap', title: 'Your coding patterns', chart: 'heatmap' });
+        slides.push({ id: 'heatmap', title: 'Your coding patterns', subtitle: 'Each cell shows activity by day of week and hour (hover for details)', chart: 'heatmap' });
 
         // Add productivity if available
         if (this.data.productivity_stats.tasks_completed > 0 || this.data.productivity_stats.files_edited > 0) {
@@ -1083,7 +1096,21 @@ class WrappedApp {
                 slides.push({ id: 'problem-types', title: 'What You Built', chart: 'problems' });
             }
             if (this.data.llm_insights.developer_archetype) {
-                slides.push({ id: 'archetype', title: 'Your Developer Archetype', text: this.data.llm_insights.developer_archetype });
+                // Parse archetype: "The [Name]" - [description]
+                const archetype = this.data.llm_insights.developer_archetype;
+                const match = archetype.match(/^"?The ([^"]+)"?\\s*-\\s*(.+)$/);
+                if (match) {
+                    const name = match[1].trim();
+                    const description = match[2].trim();
+                    const emoji = this.getArchetypeEmoji(name);
+                    slides.push({
+                        id: 'archetype',
+                        title: `Your Developer Archetype: ${name} ${emoji}`,
+                        text: description
+                    });
+                } else {
+                    slides.push({ id: 'archetype', title: 'Your Developer Archetype', text: archetype });
+                }
             }
             // The main centerpiece: "What's it like working with [name]?"
             if (this.data.llm_insights.working_with_you) {
@@ -1346,6 +1373,33 @@ class WrappedApp {
 
     capitalize(str) {
         return str.replace(/_/g, ' ').replace(/\\b\\w/g, l => l.toUpperCase());
+    }
+
+    getArchetypeEmoji(archetypeName) {
+        const name = archetypeName.toLowerCase();
+        // Match keywords to emojis
+        if (name.includes('detective') || name.includes('forensic')) return '🔍';
+        if (name.includes('night') || name.includes('owl')) return '🦉';
+        if (name.includes('early') || name.includes('bird')) return '🌅';
+        if (name.includes('architect') || name.includes('builder')) return '🏗️';
+        if (name.includes('refactor') || name.includes('perfectionist')) return '✨';
+        if (name.includes('infrastructure') || name.includes('devops')) return '⚙️';
+        if (name.includes('production') || name.includes('deploy')) return '🚀';
+        if (name.includes('debug') || name.includes('bug')) return '🐛';
+        if (name.includes('test') || name.includes('qa')) return '🧪';
+        if (name.includes('data') || name.includes('analyst')) return '📊';
+        if (name.includes('api') || name.includes('service')) return '🔌';
+        if (name.includes('security')) return '🔒';
+        if (name.includes('performance') || name.includes('speed')) return '⚡';
+        if (name.includes('documentation') || name.includes('docs')) return '📝';
+        if (name.includes('mentor') || name.includes('teacher')) return '👨‍🏫';
+        if (name.includes('explorer') || name.includes('adventur')) return '🧭';
+        if (name.includes('hack') || name.includes('tinker')) return '🔧';
+        if (name.includes('creative') || name.includes('artist')) return '🎨';
+        if (name.includes('problem') || name.includes('solver')) return '💡';
+        if (name.includes('ship') || name.includes('shipper')) return '📦';
+        // Default
+        return '💻';
     }
 }
 

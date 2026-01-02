@@ -709,7 +709,7 @@ class WrappedApp {
 
     defineSlides() {
         const slides = [
-            { id: 'intro', title: `Your Claude Code Wrapped ${this.data.year}`, content: '', subtitle: 'Let\'s look back at your year' },
+            { id: 'intro', title: `Your Claude Code Wrapped ${this.data.year}`, content: '', subtitle: 'A look back at your year' },
             { id: 'first-session', title: 'Your journey started', content: this.formatDate(this.data.essential_stats.first_session_date) },
             { id: 'sessions', title: 'You created', content: this.formatNumber(this.data.essential_stats.total_sessions) + ' sessions' },
             { id: 'messages', title: 'You sent', content: this.formatNumber(this.data.essential_stats.total_messages) + ' messages' },

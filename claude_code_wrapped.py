@@ -333,14 +333,23 @@ class DataAggregator:
         daily_activity = self.stats.get('dailyActivity', [])
         longest_streak = self._compute_streak(daily_activity)
 
-        # Time classification
+        # Time classification and breakdown
         hour_counts = self.stats.get('hourCounts', {})
         time_classification = self._classify_time_preference(hour_counts)
+
+        # Calculate time period breakdown
+        time_breakdown = {
+            'Morning (6am-12pm)': sum(hour_counts.get(str(h), 0) for h in range(6, 12)),
+            'Afternoon (12pm-6pm)': sum(hour_counts.get(str(h), 0) for h in range(12, 18)),
+            'Evening (6pm-12am)': sum(hour_counts.get(str(h), 0) for h in range(18, 24)),
+            'Night (12am-6am)': sum(hour_counts.get(str(h), 0) for h in range(0, 6))
+        }
 
         return {
             'activity_heatmap': heatmap,
             'longest_streak': longest_streak,
-            'time_classification': time_classification
+            'time_classification': time_classification,
+            'time_breakdown': time_breakdown
         }
 
     def _compute_streak(self, daily_activity: List[dict]) -> int:
@@ -371,7 +380,7 @@ class DataAggregator:
     def _classify_time_preference(self, hour_counts: Dict[str, int]) -> str:
         """Classify user as Night Owl, Early Bird, or Balanced"""
         if not hour_counts:
-            return "Balanced Coder"
+            return "Balanced Coder ⚖️"
 
         morning_hours = sum(hour_counts.get(str(h), 0) for h in range(6, 12))
         afternoon_hours = sum(hour_counts.get(str(h), 0) for h in range(12, 18))
@@ -381,7 +390,7 @@ class DataAggregator:
         total = morning_hours + afternoon_hours + evening_hours + night_hours
 
         if total == 0:
-            return "Balanced Coder"
+            return "Balanced Coder ⚖️"
 
         if (night_hours + evening_hours) > total * 0.6:
             return "Night Owl 🦉"
@@ -936,6 +945,59 @@ body {
     opacity: 0.8;
 }
 
+/* Horizontal bar chart */
+.horizontal-bar-chart {
+    width: 100%;
+    max-width: 700px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.bar-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.bar-label {
+    flex: 0 0 200px;
+    font-size: 1.2rem;
+    color: rgba(255, 255, 255, 0.9);
+    text-align: right;
+}
+
+.bar-container {
+    flex: 1;
+    position: relative;
+    height: 40px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: var(--gradient-1);
+    border-radius: 20px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 1rem;
+    min-width: 80px;
+}
+
+.bar-count {
+    color: white;
+    font-size: 1rem;
+    font-weight: 600;
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
 /* Controls */
 .controls {
     position: fixed;
@@ -1022,7 +1084,7 @@ class WrappedApp {
             { id: 'start', title: 'You started your journey', content: this.formatDate(this.data.essential_stats.first_session_date) },
             { id: 'sessions', title: 'You created', content: this.formatNumber(this.data.essential_stats.total_sessions) + ' sessions' },
             { id: 'messages', title: 'You sent', content: this.formatNumber(this.data.essential_stats.total_messages) + ' messages' },
-            { id: 'time', title: `You're a ${this.data.time_patterns.time_classification}`, content: `Most active at ${this.formatHour(this.data.essential_stats.most_active_hour.hour)}`, chart: 'hour' },
+            { id: 'time', title: `You're a ${this.data.time_patterns.time_classification}`, chart: 'time-breakdown' },
             { id: 'projects-count', title: 'You worked on', content: this.formatNumber(this.data.project_insights.unique_projects) + ' projects' },
         ];
 
@@ -1153,6 +1215,8 @@ class WrappedApp {
             return this.createHeatmap(container);
         } else if (chartType === 'hour') {
             return this.createHourChart(container);
+        } else if (chartType === 'time-breakdown') {
+            return this.createTimeBreakdownChart(container);
         } else if (chartType === 'problems') {
             return this.createProblemsChart(container);
         }
@@ -1190,6 +1254,45 @@ class WrappedApp {
 
     createHourChart(container) {
         // Simple text display of peak hour
+        return container;
+    }
+
+    createTimeBreakdownChart(container) {
+        const breakdown = this.data.time_patterns.time_breakdown;
+        const maxValue = Math.max(...Object.values(breakdown));
+
+        const chart = document.createElement('div');
+        chart.className = 'horizontal-bar-chart';
+
+        Object.entries(breakdown).forEach(([period, count]) => {
+            const row = document.createElement('div');
+            row.className = 'bar-row';
+
+            const label = document.createElement('div');
+            label.className = 'bar-label';
+            label.textContent = period;
+
+            const barContainer = document.createElement('div');
+            barContainer.className = 'bar-container';
+
+            const bar = document.createElement('div');
+            bar.className = 'bar-fill';
+            const percentage = maxValue > 0 ? (count / maxValue) * 100 : 0;
+            bar.style.width = `${percentage}%`;
+
+            const countLabel = document.createElement('span');
+            countLabel.className = 'bar-count';
+            countLabel.textContent = `${count} sessions`;
+
+            barContainer.appendChild(bar);
+            barContainer.appendChild(countLabel);
+
+            row.appendChild(label);
+            row.appendChild(barContainer);
+            chart.appendChild(row);
+        });
+
+        container.appendChild(chart);
         return container;
     }
 

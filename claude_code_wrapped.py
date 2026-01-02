@@ -1022,8 +1022,6 @@ class WrappedApp {
             { id: 'start', title: 'You started your journey', content: this.formatDate(this.data.essential_stats.first_session_date) },
             { id: 'sessions', title: 'You created', content: this.formatNumber(this.data.essential_stats.total_sessions) + ' sessions' },
             { id: 'messages', title: 'You sent', content: this.formatNumber(this.data.essential_stats.total_messages) + ' messages' },
-            { id: 'tools', title: 'Claude used ' + this.formatNumber(this.data.essential_stats.total_tool_calls) + ' types of tools', list: this.data.essential_stats.top_tools.map(t => `${t.name}: ${this.formatNumber(t.count)} times`) },
-            { id: 'busiest', title: 'Your busiest day', content: this.formatDate(this.data.essential_stats.busiest_day.date), subtitle: this.formatNumber(this.data.essential_stats.busiest_day.count) + ' messages' },
             { id: 'time', title: `You're a ${this.data.time_patterns.time_classification}`, content: `Most active at ${this.formatHour(this.data.essential_stats.most_active_hour.hour)}`, chart: 'hour' },
             { id: 'projects-count', title: 'You worked on', content: this.formatNumber(this.data.project_insights.unique_projects) + ' projects' },
         ];
@@ -1048,24 +1046,6 @@ class WrappedApp {
         }
 
         slides.push({ id: 'streak', title: 'Your longest streak', content: this.formatNumber(this.data.time_patterns.longest_streak) + ' days', subtitle: 'Keep it going!' });
-
-        // Add productivity if available
-        if (this.data.productivity_stats.tasks_completed > 0 || this.data.productivity_stats.files_edited > 0) {
-            const parts = [];
-            if (this.data.productivity_stats.tasks_completed > 0) {
-                parts.push(this.formatNumber(this.data.productivity_stats.tasks_completed) + ' tasks completed');
-            }
-            if (this.data.productivity_stats.files_edited > 0) {
-                parts.push(this.formatNumber(this.data.productivity_stats.files_edited) + ' files edited');
-            }
-            slides.push({
-                id: 'productivity',
-                title: 'You got things done',
-                content: parts[0],
-                subtitle: parts[1] || ''
-            });
-        }
-
         slides.push({ id: 'longest-session', title: 'Your longest session', content: this.data.essential_stats.longest_session.duration, subtitle: this.formatNumber(this.data.essential_stats.longest_session.messages) + ' messages' });
 
         // Add LLM insights if available

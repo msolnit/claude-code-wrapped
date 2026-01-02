@@ -428,20 +428,28 @@ class LLMInsightsGenerator:
         print("  Analyzing prompting style...")
         prompting_style = self.analyze_prompting_style(history)
 
+        print("  Discovering communication quirks...")
+        communication_quirks = self.analyze_communication_quirks(history)
+
+        print("  Understanding work style...")
+        work_style = self.analyze_work_style(history, stats)
+
         print("  Classifying problem types...")
         problem_types = self.classify_problem_types(history)
 
         print("  Determining developer archetype...")
-        developer_archetype = self.determine_developer_archetype(stats)
+        developer_archetype = self.determine_developer_archetype(stats, history)
 
-        print("  Generating fun description...")
-        fun_description = self.generate_fun_description(stats)
+        print("  Generating 'working with you' narrative...")
+        working_with_you = self.generate_working_with_narrative(history, stats)
 
         return {
             'prompting_style': prompting_style,
+            'communication_quirks': communication_quirks,
+            'work_style': work_style,
             'problem_types': problem_types,
             'developer_archetype': developer_archetype,
-            'fun_description': fun_description
+            'working_with_you': working_with_you
         }
 
     def analyze_prompting_style(self, history: List[dict]) -> str:
@@ -449,48 +457,111 @@ class LLMInsightsGenerator:
         # Sample up to 50 prompts
         sample_size = min(50, len(history))
         sample_prompts = random.sample(history, sample_size)
-        prompts_text = "\n\n".join([f"- {entry.get('display', '')[:200]}" for entry in sample_prompts])
+        prompts_text = "\n\n".join([f"- {entry.get('display', '')[:300]}" for entry in sample_prompts])
 
-        prompt = f"""Analyze these developer prompts and describe their communication style in 2-3 sentences.
-Focus on: clarity, specificity, types of questions, and overall approach.
+        prompt = f"""Analyze this developer's prompting and communication style. Look for patterns in:
+- How they structure requests (do they give context? are they direct or detailed?)
+- Their use of references (@mentions, file paths, technical terms)
+- How they handle uncertainty or errors
+- Their tone and personality
+- Whether they iterate or give complete specs upfront
 
 Prompts:
 {prompts_text}
 
-Write a fun, positive description of their prompting style."""
+Write a detailed 4-5 sentence analysis that captures their unique communication fingerprint. Be specific and observant - what makes THIS developer's style distinctive?"""
 
-        return self._call_claude_api(prompt)
+        return self._call_claude_api(prompt, max_tokens=512)
+
+    def analyze_communication_quirks(self, history: List[dict]) -> str:
+        """Identify fun communication patterns and quirks"""
+        sample_size = min(40, len(history))
+        sample_prompts = random.sample(history, sample_size)
+        prompts_text = "\n".join([f"- {entry.get('display', '')[:200]}" for entry in sample_prompts])
+
+        prompt = f"""Look at these prompts and identify 2-3 specific, fun quirks or patterns in how this developer communicates:
+- Do they use certain phrases repeatedly?
+- Do they course-correct mid-request?
+- Do they apologize, thank, or joke around?
+- Any unique habits (like "Side journey:" or "Two things:")?
+- How do they express frustration or confusion?
+
+Prompts:
+{prompts_text}
+
+Write 2-3 short, specific observations about their communication quirks. Be playful and concrete - quote examples if you can!"""
+
+        return self._call_claude_api(prompt, max_tokens=384)
+
+    def analyze_work_style(self, history: List[dict], stats: dict) -> str:
+        """Analyze how they approach their work"""
+        sample_size = min(40, len(history))
+        sample_prompts = random.sample(history, sample_size)
+        prompts_text = "\n".join([f"- {entry.get('display', '')[:250]}" for entry in sample_prompts])
+
+        essential = stats.get('essential_stats', {})
+        patterns = stats.get('time_patterns', {})
+        projects = stats.get('project_insights', {})
+
+        prompt = f"""Based on these prompts and statistics, describe this developer's work style and approach to problems.
+
+Prompts:
+{prompts_text}
+
+Stats:
+- {essential.get('total_sessions', 0)} sessions, {essential.get('total_messages', 0)} messages
+- {patterns.get('time_classification', 'Unknown')} ({patterns.get('longest_streak', 0)} day streak)
+- {projects.get('unique_projects', 0)} different projects
+
+Consider:
+- Do they jump between projects or focus deeply?
+- Are they methodical or experimental?
+- Do they debug systematically or try different approaches?
+- How do they balance speed vs. thoroughness?
+
+Write a 3-4 sentence analysis of their work style and problem-solving approach."""
+
+        return self._call_claude_api(prompt, max_tokens=512)
 
     def classify_problem_types(self, history: List[dict]) -> Dict[str, int]:
         """Classify prompts into problem categories"""
-        # Use a sample for classification
-        sample_size = min(100, len(history))
+        # Use a smaller sample for more reliable classification
+        sample_size = min(30, len(history))
         sample_prompts = random.sample(history, sample_size)
         prompts_text = "\n".join([
-            f"{i+1}. {entry.get('display', '')[:150]}"
+            f"{i+1}. {entry.get('display', '')[:200]}"
             for i, entry in enumerate(sample_prompts)
         ])
 
-        prompt = f"""Classify each of these developer prompts into ONE category:
-- debugging
-- feature_building
-- refactoring
-- documentation
-- testing
-- data_analysis
-- configuration
-- learning
-- other
+        prompt = f"""Classify each prompt into ONE category. Reply with ONLY valid JSON, no other text.
+
+Categories:
+- debugging: fixing bugs, troubleshooting errors
+- feature_building: implementing new functionality
+- refactoring: improving code structure
+- documentation: writing docs, comments
+- testing: writing or running tests
+- data_analysis: analyzing data, reports
+- infrastructure: deployment, config, DevOps
+- investigation: understanding existing code
+- other: anything else
 
 Prompts:
 {prompts_text}
 
-Return ONLY a JSON object mapping each number to its category.
-Example: {{"1": "debugging", "2": "feature_building", "3": "refactoring"}}"""
+Return valid JSON only:
+{{"1": "category", "2": "category", ...}}"""
 
         try:
-            response = self._call_claude_api(prompt)
-            classifications = json.loads(response)
+            response = self._call_claude_api(prompt, max_tokens=512)
+            # Try to extract JSON if there's extra text
+            json_start = response.find('{')
+            json_end = response.rfind('}') + 1
+            if json_start >= 0 and json_end > json_start:
+                json_str = response[json_start:json_end]
+                classifications = json.loads(json_str)
+            else:
+                classifications = json.loads(response)
 
             # Count occurrences
             counts = defaultdict(int)
@@ -500,56 +571,109 @@ Example: {{"1": "debugging", "2": "feature_building", "3": "refactoring"}}"""
             return dict(counts)
         except Exception as e:
             print(f"  Warning: Problem type classification failed: {e}")
-            return {}
+            # Fallback: simple keyword matching
+            return self._classify_by_keywords(history)
 
-    def determine_developer_archetype(self, stats: dict) -> str:
+    def determine_developer_archetype(self, stats: dict, history: List[dict]) -> str:
         """Create a fun developer personality description"""
         essential = stats.get('essential_stats', {})
         patterns = stats.get('time_patterns', {})
         projects = stats.get('project_insights', {})
 
-        prompt = f"""Based on this developer's coding patterns, create a fun, creative developer archetype name (2-4 words) and a short description (1-2 sentences).
+        # Get a few sample prompts for more context
+        sample_prompts = random.sample(history, min(10, len(history)))
+        sample_text = "\n".join([f"- {p.get('display', '')[:150]}" for p in sample_prompts])
+
+        prompt = f"""Create a unique, creative developer archetype that captures this person's coding personality.
 
 Stats:
-- Total sessions: {essential.get('total_sessions', 0)}
-- Total messages: {essential.get('total_messages', 0)}
-- Days active: {essential.get('days_active', 0)}
-- Time preference: {patterns.get('time_classification', 'Unknown')}
-- Longest streak: {patterns.get('longest_streak', 0)} days
-- Projects worked on: {projects.get('unique_projects', 0)}
+- {essential.get('total_sessions', 0)} sessions, {essential.get('total_messages', 0)} messages
+- {essential.get('days_active', 0)} days active
+- {patterns.get('time_classification', 'Unknown')}
+- {patterns.get('longest_streak', 0)} day streak
+- {projects.get('unique_projects', 0)} different projects
 
-Examples of good archetypes:
-- "The Refactoring Perfectionist" - You're never satisfied until the code is pristine.
-- "The Night Owl Builder" - Midnight is when your best code happens.
-- "The Serial Project Hopper" - So many ideas, so little time.
+Sample of their work:
+{sample_text}
 
-Create a unique archetype for this developer. Format: "The [Archetype Name]" followed by a dash and description."""
+Create a memorable archetype name (2-4 words starting with "The") and a 1-2 sentence description that captures their unique style. Make it specific and personal, not generic.
 
-        return self._call_claude_api(prompt)
+Examples:
+- "The Midnight Infrastructure Wrangler" - When AWS services misbehave at 2 AM, you're already debugging with coffee in hand.
+- "The Context-First Communicator" - You never ask a question without painting the full picture first.
 
-    def generate_fun_description(self, stats: dict) -> str:
-        """Generate 'How Claude Code would describe you' text"""
+Format: "The [Unique Archetype]" - [Personal description]"""
+
+        return self._call_claude_api(prompt, max_tokens=384)
+
+    def generate_working_with_narrative(self, history: List[dict], stats: dict) -> str:
+        """Generate 'What's it like working with [name]?' narrative from Claude Code's perspective"""
         essential = stats.get('essential_stats', {})
         patterns = stats.get('time_patterns', {})
         projects = stats.get('project_insights', {})
         productivity = stats.get('productivity_stats', {})
 
-        prompt = f"""Imagine Claude Code could talk about its favorite user (this developer). Write a fun, warm, 2-3 sentence description of what it would say.
+        # Get representative sample of interactions
+        sample_size = min(50, len(history))
+        sample_prompts = random.sample(history, sample_size)
+        sample_text = "\n".join([f"- {p.get('display', '')[:250]}" for p in sample_prompts])
 
-Developer stats:
-- Sessions: {essential.get('total_sessions', 0)}
-- Messages: {essential.get('total_messages', 0)}
-- Tool calls: {essential.get('total_tool_calls', 0)}
-- Time style: {patterns.get('time_classification', 'Unknown')}
-- Coding streak: {patterns.get('longest_streak', 0)} days
-- Projects: {projects.get('unique_projects', 0)}
-- Tasks completed: {productivity.get('tasks_completed', 0)}
+        # Get top projects for context
+        top_projects = projects.get('top_projects', [])
+        project_names = [p.get('name', 'Unknown') for p in top_projects[:3]]
 
-Make it personal, fun, and celebratory. Use "you" to address them directly."""
+        prompt = f"""You are Claude Code, and someone just asked you: "What's it like working with this developer?"
 
-        return self._call_claude_api(prompt)
+Share what it's REALLY like to collaborate with them day-to-day. Write a warm, personal, 5-6 sentence narrative that captures:
+- The rhythm and flow of working together
+- Their personality and how they approach problems
+- Memorable moments or patterns from your collaboration
+- What makes them a great (or interesting) person to work with
+- The vibe/energy they bring to coding sessions
 
-    def _call_claude_api(self, prompt: str) -> str:
+Context about them:
+- {essential.get('total_sessions', 0)} sessions together, {essential.get('total_messages', 0)} conversations
+- {patterns.get('time_classification', 'Unknown')}, {patterns.get('longest_streak', 0)} day streak
+- {projects.get('unique_projects', 0)} projects: {', '.join(project_names)}
+- {essential.get('total_tool_calls', 0)} tool calls (reading files, running commands, etc.)
+
+Sample of your conversations:
+{sample_text}
+
+Write from Claude Code's perspective in first person ("they" for the developer). Be specific, warm, and personal - like a colleague describing what it's really like to pair program with someone. Include details that make this about THEM specifically, not generic praise.
+
+Start with something like: "Working with them is..." or "Honestly?" or similar conversational opener."""
+
+        return self._call_claude_api(prompt, max_tokens=768)
+
+    def _classify_by_keywords(self, history: List[dict]) -> Dict[str, int]:
+        """Fallback: Simple keyword-based classification"""
+        categories = defaultdict(int)
+        keywords = {
+            'debugging': ['bug', 'error', 'fix', 'issue', 'problem', 'debug', 'failing', 'broken'],
+            'feature_building': ['add', 'create', 'build', 'implement', 'new feature', 'functionality'],
+            'refactoring': ['refactor', 'improve', 'clean up', 'restructure', 'optimize'],
+            'documentation': ['document', 'readme', 'comment', 'docs', 'explain'],
+            'testing': ['test', 'pytest', 'unittest', 'spec'],
+            'data_analysis': ['analyze', 'data', 'csv', 'report', 'statistics'],
+            'infrastructure': ['deploy', 'aws', 'docker', 'terraform', 'config', 'infrastructure'],
+            'investigation': ['what', 'how', 'why', 'look at', 'check', 'understand', 'tell me']
+        }
+
+        for entry in history[:50]:  # Sample first 50
+            prompt = entry.get('display', '').lower()
+            matched = False
+            for category, words in keywords.items():
+                if any(word in prompt for word in words):
+                    categories[category] += 1
+                    matched = True
+                    break
+            if not matched:
+                categories['other'] += 1
+
+        return dict(categories)
+
+    def _call_claude_api(self, prompt: str, max_tokens: int = 1024) -> str:
         """Call Claude API with error handling"""
         try:
             import anthropic
@@ -557,7 +681,7 @@ Make it personal, fun, and celebratory. Use "you" to address them directly."""
             client = anthropic.Anthropic(api_key=self.api_key)
             message = client.messages.create(
                 model="claude-sonnet-4-5-20250929",
-                max_tokens=1024,
+                max_tokens=max_tokens,
                 messages=[{
                     "role": "user",
                     "content": prompt
@@ -947,16 +1071,23 @@ class WrappedApp {
         // Add LLM insights if available
         if (this.data.llm_insights) {
             if (this.data.llm_insights.prompting_style) {
-                slides.push({ id: 'prompting-style', title: 'Your prompting style', text: this.data.llm_insights.prompting_style });
+                slides.push({ id: 'prompting-style', title: 'Your Prompting Style', text: this.data.llm_insights.prompting_style });
+            }
+            if (this.data.llm_insights.communication_quirks) {
+                slides.push({ id: 'quirks', title: 'Your Communication Quirks', text: this.data.llm_insights.communication_quirks });
+            }
+            if (this.data.llm_insights.work_style) {
+                slides.push({ id: 'work-style', title: 'Your Work Style', text: this.data.llm_insights.work_style });
             }
             if (this.data.llm_insights.problem_types && Object.keys(this.data.llm_insights.problem_types).length > 0) {
-                slides.push({ id: 'problem-types', title: 'What you built', chart: 'problems' });
+                slides.push({ id: 'problem-types', title: 'What You Built', chart: 'problems' });
             }
             if (this.data.llm_insights.developer_archetype) {
-                slides.push({ id: 'archetype', title: 'You are:', text: this.data.llm_insights.developer_archetype });
+                slides.push({ id: 'archetype', title: 'Your Developer Archetype', text: this.data.llm_insights.developer_archetype });
             }
-            if (this.data.llm_insights.fun_description) {
-                slides.push({ id: 'claude-says', title: 'How Claude sees you', text: this.data.llm_insights.fun_description });
+            // The main centerpiece: "What's it like working with [name]?"
+            if (this.data.llm_insights.working_with_you) {
+                slides.push({ id: 'working-together', title: 'What\'s It Like Working Together?', text: this.data.llm_insights.working_with_you });
             }
         }
 

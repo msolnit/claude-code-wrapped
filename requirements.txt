@@ -1,0 +1,13 @@
+# Claude Code Wrapped Dependencies
+#
+# Core functionality works with Python standard library only.
+# The anthropic package is OPTIONAL - only needed for AI-powered insights.
+#
+# To install:
+#   pip install -r requirements.txt
+#
+# Or just the optional dependency:
+#   pip install anthropic
+
+# Optional: For AI-powered insights (prompting style, developer archetype, etc.)
+anthropic>=0.18.0

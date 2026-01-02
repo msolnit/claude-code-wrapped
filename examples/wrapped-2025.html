@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Claude Code Wrapped 2025</title>
+    <style>
+
+/* Reset and base styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+    background: #121212;
+    color: #ffffff;
+    overflow: hidden;
+}
+
+/* Color palette */
+:root {
+    --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    --gradient-4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    --gradient-5: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+}
+
+/* Slides */
+.slide {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 4rem;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transform: translateY(50px);
+    transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slide.active {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.slide-title {
+    font-size: 4rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+    text-align: center;
+}
+
+.slide-content {
+    font-size: 6rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 2rem 0;
+    text-align: center;
+}
+
+.slide-subtitle {
+    font-size: 2rem;
+    color: rgba(255, 255, 255, 0.8);
+    text-align: center;
+}
+
+.slide-list {
+    list-style: none;
+    font-size: 2rem;
+    text-align: left;
+    max-width: 800px;
+}
+
+.slide-list li {
+    padding: 1rem;
+    margin: 0.5rem 0;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    opacity: 0;
+    transform: translateX(-50px);
+}
+
+.slide-list li.visible {
+    opacity: 1;
+    transform: translateX(0);
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Charts */
+.chart-container {
+    width: 80%;
+    max-width: 800px;
+    margin: 2rem 0;
+}
+
+.heatmap {
+    display: grid;
+    grid-template-columns: repeat(24, 1fr);
+    gap: 4px;
+}
+
+.heatmap-cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    transition: transform 0.3s ease;
+}
+
+.heatmap-cell:hover {
+    transform: scale(1.2);
+    z-index: 10;
+}
+
+.bar-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 300px;
+    gap: 4px;
+}
+
+.bar {
+    flex: 1;
+    background: var(--gradient-1);
+    border-radius: 8px 8px 0 0;
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+
+.bar:hover {
+    opacity: 0.8;
+}
+
+/* Controls */
+.controls {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    z-index: 100;
+}
+
+.control-btn {
+    padding: 1rem 2rem;
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    font-size: 1rem;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.control-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+
+.control-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.progress {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .slide-title {
+        font-size: 2.5rem;
+    }
+
+    .slide-content {
+        font-size: 3.5rem;
+    }
+
+    .slide-subtitle {
+        font-size: 1.5rem;
+    }
+
+    .slide-list {
+        font-size: 1.5rem;
+    }
+
+    .slide {
+        padding: 2rem;
+    }
+}
+
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <div id="controls" class="controls">
+        <button id="prev-btn" class="control-btn">← Previous</button>
+        <span id="progress" class="progress"></span>
+        <button id="next-btn" class="control-btn">Next →</button>
+    </div>
+
+    <script>
+const wrappedData = {
+  "year": 2025,
+  "generated_at": "2026-01-01T21:06:09.168598",
+  "essential_stats": {
+    "total_sessions": 50,
+    "total_messages": 6891,
+    "total_tool_calls": 2011,
+    "days_active": 21,
+    "busiest_day": {
+      "date": "2025-11-17",
+      "count": 1752
+    },
+    "most_active_hour": {
+      "hour": 21,
+      "count": 8
+    },
+    "longest_session": {
+      "duration": "314.9 hours",
+      "messages": 965
+    },
+    "first_session_date": "2025-11-12"
+  },
+  "project_insights": {
+    "most_worked_project": {
+      "name": "infrastructure-modules",
+      "full_path": "/Users/matt.solnit/Documents/PearlHealth/infrastructure-modules",
+      "count": 8
+    },
+    "unique_projects": 6,
+    "top_projects": [
+      {
+        "name": "infrastructure-modules",
+        "full_path": "/Users/matt.solnit/Documents/PearlHealth/infrastructure-modules",
+        "count": 8
+      },
+      {
+        "name": "ehr-service",
+        "full_path": "/Users/matt.solnit/Documents/PearlHealth/ehr-service",
+        "count": 7
+      },
+      {
+        "name": "claude-api-usage-export",
+        "full_path": "/Users/matt.solnit/Tools/claude-api-usage-export",
+        "count": 7
+      },
+      {
+        "name": "data-ingestion",
+        "full_path": "/Users/matt.solnit/Documents/PearlHealth/data-ingestion",
+        "count": 3
+      },
+      {
+        "name": "roster-management",
+        "full_path": "/Users/matt.solnit/Documents/PearlHealth/roster-management",
+        "count": 1
+      }
+    ]
+  },
+  "time_patterns": {
+    "activity_heatmap": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "longest_streak": 4,
+    "time_classification": "Balanced Coder \u2696\ufe0f"
+  },
+  "productivity_stats": {
+    "tasks_total": 22,
+    "tasks_completed": 10,
+    "files_edited": 44
+  },
+  "llm_insights": null,
+  "anonymized": false
+};
+
+
+class WrappedApp {
+    constructor(data) {
+        this.data = data;
+        this.currentSlide = 0;
+        this.slides = this.buildSlides();
+        this.init();
+    }
+
+    init() {
+        this.renderSlides();
+        this.attachEventListeners();
+        this.showSlide(0);
+    }
+
+    buildSlides() {
+        const slides = [
+            { id: 'intro', title: `Your Claude Code Wrapped ${this.data.year}`, subtitle: 'A year of building amazing things' },
+            { id: 'start', title: 'You started your journey', content: this.formatDate(this.data.essential_stats.first_session_date) },
+            { id: 'sessions', title: 'You created', content: this.formatNumber(this.data.essential_stats.total_sessions) + ' sessions' },
+            { id: 'messages', title: 'You sent', content: this.formatNumber(this.data.essential_stats.total_messages) + ' messages' },
+            { id: 'tools', title: 'Claude used', content: this.formatNumber(this.data.essential_stats.total_tool_calls) + ' tools', subtitle: 'to help you build' },
+            { id: 'busiest', title: 'Your busiest day', content: this.formatDate(this.data.essential_stats.busiest_day.date), subtitle: this.formatNumber(this.data.essential_stats.busiest_day.count) + ' messages' },
+            { id: 'time', title: `You're a ${this.data.time_patterns.time_classification}`, content: `Most active at ${this.formatHour(this.data.essential_stats.most_active_hour.hour)}`, chart: 'hour' },
+            { id: 'projects-count', title: 'You worked on', content: this.formatNumber(this.data.project_insights.unique_projects) + ' projects' },
+        ];
+
+        // Add top project if available
+        if (this.data.project_insights.most_worked_project && this.data.project_insights.most_worked_project.name !== 'N/A') {
+            slides.push({
+                id: 'top-project',
+                title: 'Your favorite project',
+                content: this.data.project_insights.most_worked_project.name,
+                subtitle: this.formatNumber(this.data.project_insights.most_worked_project.count) + ' messages'
+            });
+        }
+
+        // Add top projects list if available
+        if (this.data.project_insights.top_projects && this.data.project_insights.top_projects.length > 0) {
+            slides.push({
+                id: 'top-projects',
+                title: 'Your top projects',
+                list: this.data.project_insights.top_projects.map(p => `${p.name} (${this.formatNumber(p.count)} messages)`)
+            });
+        }
+
+        slides.push({ id: 'streak', title: 'Your longest streak', content: this.formatNumber(this.data.time_patterns.longest_streak) + ' days', subtitle: 'Keep it going!' });
+        slides.push({ id: 'heatmap', title: 'Your coding patterns', chart: 'heatmap' });
+
+        // Add productivity if available
+        if (this.data.productivity_stats.tasks_completed > 0 || this.data.productivity_stats.files_edited > 0) {
+            const parts = [];
+            if (this.data.productivity_stats.tasks_completed > 0) {
+                parts.push(this.formatNumber(this.data.productivity_stats.tasks_completed) + ' tasks completed');
+            }
+            if (this.data.productivity_stats.files_edited > 0) {
+                parts.push(this.formatNumber(this.data.productivity_stats.files_edited) + ' files edited');
+            }
+            slides.push({
+                id: 'productivity',
+                title: 'You got things done',
+                content: parts[0],
+                subtitle: parts[1] || ''
+            });
+        }
+
+        slides.push({ id: 'longest-session', title: 'Your longest session', content: this.data.essential_stats.longest_session.duration, subtitle: this.formatNumber(this.data.essential_stats.longest_session.messages) + ' messages' });
+
+        // Add LLM insights if available
+        if (this.data.llm_insights) {
+            if (this.data.llm_insights.prompting_style) {
+                slides.push({ id: 'prompting-style', title: 'Your prompting style', text: this.data.llm_insights.prompting_style });
+            }
+            if (this.data.llm_insights.problem_types && Object.keys(this.data.llm_insights.problem_types).length > 0) {
+                slides.push({ id: 'problem-types', title: 'What you built', chart: 'problems' });
+            }
+            if (this.data.llm_insights.developer_archetype) {
+                slides.push({ id: 'archetype', title: 'You are:', text: this.data.llm_insights.developer_archetype });
+            }
+            if (this.data.llm_insights.fun_description) {
+                slides.push({ id: 'claude-says', title: 'How Claude sees you', text: this.data.llm_insights.fun_description });
+            }
+        }
+
+        slides.push({ id: 'outro', title: `Here's to ${this.data.year + 1}!`, subtitle: 'Keep building amazing things' });
+
+        return slides;
+    }
+
+    renderSlides() {
+        const app = document.getElementById('app');
+
+        this.slides.forEach((slide, index) => {
+            const slideEl = this.createSlideElement(slide, index);
+            app.appendChild(slideEl);
+        });
+    }
+
+    createSlideElement(slide, index) {
+        const el = document.createElement('div');
+        el.className = `slide slide-${slide.id}`;
+        el.style.background = this.getGradient(index);
+
+        if (slide.title) {
+            const title = document.createElement('h1');
+            title.className = 'slide-title';
+            title.textContent = slide.title;
+            el.appendChild(title);
+        }
+
+        if (slide.content) {
+            const content = document.createElement('div');
+            content.className = 'slide-content';
+            content.textContent = slide.content;
+            el.appendChild(content);
+        }
+
+        if (slide.text) {
+            const text = document.createElement('p');
+            text.className = 'slide-subtitle';
+            text.style.maxWidth = '800px';
+            text.style.fontSize = '1.5rem';
+            text.style.lineHeight = '1.8';
+            text.textContent = slide.text;
+            el.appendChild(text);
+        }
+
+        if (slide.subtitle) {
+            const subtitle = document.createElement('p');
+            subtitle.className = 'slide-subtitle';
+            subtitle.textContent = slide.subtitle;
+            el.appendChild(subtitle);
+        }
+
+        if (slide.list) {
+            const list = document.createElement('ul');
+            list.className = 'slide-list';
+            slide.list.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                list.appendChild(li);
+            });
+            el.appendChild(list);
+        }
+
+        if (slide.chart) {
+            const chart = this.createChart(slide.chart);
+            el.appendChild(chart);
+        }
+
+        return el;
+    }
+
+    createChart(chartType) {
+        const container = document.createElement('div');
+        container.className = 'chart-container';
+
+        if (chartType === 'heatmap') {
+            return this.createHeatmap(container);
+        } else if (chartType === 'hour') {
+            return this.createHourChart(container);
+        } else if (chartType === 'problems') {
+            return this.createProblemsChart(container);
+        }
+
+        return container;
+    }
+
+    createHeatmap(container) {
+        const heatmap = document.createElement('div');
+        heatmap.className = 'heatmap';
+
+        const data = this.data.time_patterns.activity_heatmap;
+        const maxValue = Math.max(...data.flat());
+
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+        for (let day = 0; day < 7; day++) {
+            for (let hour = 0; hour < 24; hour++) {
+                const cell = document.createElement('div');
+                cell.className = 'heatmap-cell';
+
+                const value = data[day][hour] || 0;
+                const intensity = maxValue > 0 ? value / maxValue : 0;
+
+                cell.style.background = `rgba(102, 126, 234, ${intensity})`;
+                cell.title = `${days[day]} ${hour}:00 - ${value} messages`;
+
+                heatmap.appendChild(cell);
+            }
+        }
+
+        container.appendChild(heatmap);
+        return container;
+    }
+
+    createHourChart(container) {
+        // Simple text display of peak hour
+        return container;
+    }
+
+    createProblemsChart(container) {
+        const problems = this.data.llm_insights.problem_types;
+        const list = document.createElement('ul');
+        list.className = 'slide-list';
+
+        const sorted = Object.entries(problems).sort((a, b) => b[1] - a[1]);
+        sorted.forEach(([type, count]) => {
+            const li = document.createElement('li');
+            li.textContent = `${this.capitalize(type)}: ${count}`;
+            list.appendChild(li);
+        });
+
+        container.appendChild(list);
+        return container;
+    }
+
+    showSlide(index) {
+        const slides = document.querySelectorAll('.slide');
+        slides.forEach(slide => slide.classList.remove('active'));
+
+        if (slides[index]) {
+            slides[index].classList.add('active');
+            this.animateSlide(slides[index], index);
+        }
+
+        // Update controls
+        document.getElementById('prev-btn').disabled = index === 0;
+        document.getElementById('next-btn').disabled = index === slides.length - 1;
+        document.getElementById('progress').textContent = `${index + 1} / ${slides.length}`;
+    }
+
+    animateSlide(element, index) {
+        // Animate list items if present
+        const listItems = element.querySelectorAll('.slide-list li');
+        listItems.forEach((item, i) => {
+            setTimeout(() => {
+                item.classList.add('visible');
+            }, i * 100);
+        });
+
+        // Count-up animation for numbers
+        const content = element.querySelector('.slide-content');
+        if (content && content.textContent.match(/^\d+/)) {
+            const text = content.textContent;
+            const match = text.match(/^([\d,]+)/);
+            if (match) {
+                const target = parseInt(match[1].replace(/,/g, ''));
+                this.animateCountUp(content, target, text);
+            }
+        }
+    }
+
+    animateCountUp(element, target, originalText) {
+        const duration = 2000;
+        const start = performance.now();
+        const suffix = originalText.replace(/^[\d,]+\s*/, '');
+
+        const animate = (currentTime) => {
+            const elapsed = currentTime - start;
+            const progress = Math.min(elapsed / duration, 1);
+
+            const eased = 1 - Math.pow(1 - progress, 4);
+            const current = Math.floor(eased * target);
+
+            element.textContent = this.formatNumber(current) + (suffix ? ' ' + suffix : '');
+
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            }
+        };
+
+        requestAnimationFrame(animate);
+    }
+
+    nextSlide() {
+        if (this.currentSlide < this.slides.length - 1) {
+            this.currentSlide++;
+            this.showSlide(this.currentSlide);
+        }
+    }
+
+    prevSlide() {
+        if (this.currentSlide > 0) {
+            this.currentSlide--;
+            this.showSlide(this.currentSlide);
+        }
+    }
+
+    attachEventListeners() {
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                this.nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                this.prevSlide();
+            }
+        });
+
+        document.getElementById('next-btn').addEventListener('click', () => this.nextSlide());
+        document.getElementById('prev-btn').addEventListener('click', () => this.prevSlide());
+    }
+
+    getGradient(index) {
+        const gradients = [
+            'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+            'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+            'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+            'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+        ];
+        return gradients[index % gradients.length];
+    }
+
+    formatNumber(num) {
+        if (typeof num !== 'number') return num;
+        return num.toLocaleString();
+    }
+
+    formatDate(dateStr) {
+        if (!dateStr || dateStr === 'N/A') return 'N/A';
+        try {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        } catch {
+            return dateStr;
+        }
+    }
+
+    formatHour(hour) {
+        if (hour === 'N/A' || typeof hour !== 'number') return 'N/A';
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const hour12 = hour % 12 || 12;
+        return `${hour12}:00 ${ampm}`;
+    }
+
+    capitalize(str) {
+        return str.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    }
+}
+
+// Initialize app
+document.addEventListener('DOMContentLoaded', () => {
+    new WrappedApp(wrappedData);
+});
+
+    </script>
+</body>
+</html>

@@ -8,16 +8,29 @@ Generate your year-end Claude Code usage summary in the style of Spotify Wrapped
 - 🎨 Spotify Wrapped-style gradients and slide-based presentation
 - 📈 Comprehensive statistics (sessions, messages, tool calls, projects, etc.)
 - 🔥 Activity streaks and time patterns (Are you a Night Owl or Early Bird?)
-- 🤖 AI-powered insights about your coding style and personality (optional)
-- 🔒 Privacy-first with anonymization option
+- 🤖 AI-powered insights about your coding style and personality
 - 📦 Single HTML file output - easy to share with your team
+- ⚡ Works as a Claude Code plugin - just type `/wrapped`!
 
-## Quick Start
+## Quick Start (Plugin)
 
 ```bash
-# Install dependencies (optional, only needed for AI insights)
-pip install -r requirements.txt
+# Install as a Claude Code plugin
+mkdir -p ~/.claude/plugins
+cd ~/.claude/plugins
+git clone https://github.com/yourusername/claude-code-wrapped.git
 
+# Restart Claude Code, then use it:
+/wrapped 2025
+```
+
+Your Wrapped will automatically open in your browser! 🎉
+
+## Alternative: Standalone Script
+
+You can also use the original standalone script:
+
+```bash
 # Generate your wrapped for the current year
 python claude_code_wrapped.py
 
@@ -27,17 +40,46 @@ open claude-wrapped-2025.html
 
 ## Installation
 
-No installation required! Just have Python 3.7+ installed.
+### As a Claude Code Plugin (Recommended)
 
-For AI-powered insights (optional), install the Anthropic SDK:
-
+**Manual Installation:**
 ```bash
-pip install anthropic
+mkdir -p ~/.claude/plugins
+cd ~/.claude/plugins
+git clone https://github.com/yourusername/claude-code-wrapped.git
 ```
+
+After installation, restart Claude Code to load the plugin.
+
+**Requirements:**
+- Python 3.7+
+- Claude Code v2.0.12 or higher
+
+### As a Standalone Script
+
+No installation required! Just have Python 3.7+ installed.
 
 ## Usage
 
-### Basic Usage
+### Plugin Usage
+
+```bash
+# Generate wrapped for current year
+/wrapped
+
+# Generate for specific year
+/wrapped 2024
+```
+
+The `/wrapped` command will:
+1. Collect your Claude Code usage statistics
+2. Analyze your coding patterns with AI insights
+3. Generate an interactive HTML visualization
+4. Automatically open it in your browser
+
+The HTML file is saved to your system temp directory and can be shared with anyone!
+
+### Standalone Script Usage
 
 ```bash
 # Generate for current year (default)
@@ -53,41 +95,10 @@ python claude_code_wrapped.py --output ~/Desktop/my-wrapped.html
 python claude_code_wrapped.py --open
 ```
 
-### With AI Insights
-
-```bash
-# Provide API key as argument
-python claude_code_wrapped.py --api-key sk-ant-xxxxx
-
-# Or set environment variable
-export ANTHROPIC_API_KEY=sk-ant-xxxxx
-python claude_code_wrapped.py
-
-# Skip AI insights even if API key is set
-python claude_code_wrapped.py --skip-llm
-```
-
-### For Sharing
-
-```bash
-# Anonymize project paths (replaces /path/to/project with Project A, B, C...)
-python claude_code_wrapped.py --anonymize --output wrapped-to-share.html
-```
-
-### All Options
-
-```bash
-python claude_code_wrapped.py --help
-```
-
 **Available options:**
 - `--year YYYY` - Year to generate summary for (default: current year)
 - `--claude-dir PATH` - Path to .claude directory (default: ~/.claude)
 - `--output FILE` or `-o FILE` - Output HTML file path (default: ./claude-wrapped-YYYY.html)
-- `--api-key KEY` - Claude API key for LLM insights (or set ANTHROPIC_API_KEY)
-- `--anonymize` - Anonymize project paths for sharing
-- `--skip-llm` - Skip AI insights even if API key is available
-- `--verbose` or `-v` - Enable verbose logging
 - `--open` - Open in browser after generation
 
 ## What's Included

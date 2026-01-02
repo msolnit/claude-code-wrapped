@@ -1,16 +1,9 @@
-# Claude Code Wrapped Dependencies
+# Claude Code Wrapped Plugin Dependencies
 #
-# Core functionality works with Python standard library only.
-# The anthropic package is OPTIONAL - only needed for AI-powered insights.
+# The plugin version uses Claude Code's built-in AI capabilities,
+# so no external dependencies are required!
 #
-# To install:
-#   pip install -r requirements.txt
+# For the standalone script version (claude_code_wrapped.py), you can optionally install:
+#   pip install anthropic>=0.18.0 python-dotenv>=1.0.0
 #
-# Or just the optional dependency:
-#   pip install anthropic
-
-# Optional: For AI-powered insights (prompting style, developer archetype, etc.)
-anthropic>=0.18.0
-
-# Optional: For loading API key from .env file
-python-dotenv>=1.0.0
+# But for the plugin, everything works out of the box with Python 3.7+

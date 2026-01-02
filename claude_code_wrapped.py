@@ -1087,7 +1087,7 @@ class WrappedApp {
             }
             // The main centerpiece: "What's it like working with [name]?"
             if (this.data.llm_insights.working_with_you) {
-                slides.push({ id: 'working-together', title: 'What\'s It Like Working Together?', text: this.data.llm_insights.working_with_you });
+                slides.push({ id: 'working-together', title: 'Working Together', text: this.data.llm_insights.working_with_you });
             }
         }
 

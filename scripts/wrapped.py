@@ -746,27 +746,40 @@ class WrappedApp {
 
         // Add LLM insights if available
         if (this.data.llm_insights) {
-            if (this.data.llm_insights.problem_types) {
+            if (this.data.llm_insights.problem_types && Object.keys(this.data.llm_insights.problem_types).length > 0) {
                 slides.push({
                     id: 'problems',
-                    title: 'Your problem types',
+                    title: 'What You Built',
                     chart: 'problems'
                 });
             }
 
             if (this.data.llm_insights.archetype) {
-                slides.push({
-                    id: 'archetype',
-                    title: this.extractArchetypeName(this.data.llm_insights.archetype),
-                    content: this.extractArchetypeDescription(this.data.llm_insights.archetype)
-                });
+                const archetype = this.data.llm_insights.archetype;
+                const match = archetype.match(/^"?The ([^"]+)"?\\s*-\\s*(.+)$/);
+                if (match) {
+                    const name = match[1].trim();
+                    const description = match[2].trim();
+                    const emoji = this.getArchetypeEmoji(name);
+                    slides.push({
+                        id: 'archetype',
+                        title: `Your Developer Archetype: ${name} ${emoji}`,
+                        text: description
+                    });
+                } else {
+                    slides.push({
+                        id: 'archetype',
+                        title: 'Your Developer Archetype',
+                        text: archetype
+                    });
+                }
             }
 
             if (this.data.llm_insights.narrative) {
                 slides.push({
                     id: 'narrative',
                     title: 'Working Together',
-                    content: this.data.llm_insights.narrative
+                    text: this.data.llm_insights.narrative
                 });
             }
         }
@@ -809,6 +822,16 @@ class WrappedApp {
                 content.className = 'slide-content';
                 content.textContent = slide.content;
                 slideEl.appendChild(content);
+            }
+
+            if (slide.text) {
+                const text = document.createElement('p');
+                text.className = 'slide-subtitle';
+                text.style.maxWidth = '800px';
+                text.style.fontSize = '1.5rem';
+                text.style.lineHeight = '1.8';
+                text.textContent = slide.text;
+                slideEl.appendChild(text);
             }
 
             if (slide.subtitle) {
@@ -990,6 +1013,30 @@ class WrappedApp {
     extractArchetypeDescription(archetype) {
         const parts = archetype.split(' - ');
         return parts.length > 1 ? parts[1] : archetype;
+    }
+
+    getArchetypeEmoji(archetypeName) {
+        const name = archetypeName.toLowerCase();
+        if (name.includes('night') || name.includes('midnight') || name.includes('owl')) return '🦉';
+        if (name.includes('early') || name.includes('morning') || name.includes('dawn')) return '🌅';
+        if (name.includes('architect') || name.includes('builder')) return '🏗️';
+        if (name.includes('detective') || name.includes('investigat') || name.includes('forensic')) return '🔍';
+        if (name.includes('wizard') || name.includes('magic')) return '🧙';
+        if (name.includes('ninja') || name.includes('stealth')) return '🥷';
+        if (name.includes('explorer') || name.includes('adventur')) return '🧭';
+        if (name.includes('craftsman') || name.includes('artisan')) return '🛠️';
+        if (name.includes('scientist') || name.includes('experiment')) return '🔬';
+        if (name.includes('guardian') || name.includes('protector')) return '🛡️';
+        if (name.includes('pioneer') || name.includes('trailblaz')) return '🚀';
+        if (name.includes('mentor') || name.includes('teacher')) return '📚';
+        if (name.includes('speed') || name.includes('fast') || name.includes('quick')) return '⚡';
+        if (name.includes('refactor') || name.includes('clean')) return '✨';
+        if (name.includes('bug') || name.includes('debug')) return '🐛';
+        if (name.includes('data') || name.includes('analyst')) return '📊';
+        if (name.includes('creative') || name.includes('artist')) return '🎨';
+        if (name.includes('problem') || name.includes('solver')) return '💡';
+        if (name.includes('code') || name.includes('coder')) return '💻';
+        return '🎯';
     }
 }
 

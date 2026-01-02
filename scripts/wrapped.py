@@ -916,22 +916,22 @@ class WrappedApp {
 
     createProblemsChart(container) {
         const problems = this.data.llm_insights.problem_types;
-        const maxValue = Math.max(...Object.values(problems));
+        const list = document.createElement('ul');
+        list.className = 'slide-list';
 
-        const chart = document.createElement('div');
-        chart.className = 'bar-chart';
-
-        Object.entries(problems).forEach(([type, count]) => {
-            const bar = document.createElement('div');
-            bar.className = 'bar';
-            const height = maxValue > 0 ? (count / maxValue) * 100 : 0;
-            bar.style.height = `${height}%`;
-            bar.title = `${type}: ${count}`;
-            chart.appendChild(bar);
+        const sorted = Object.entries(problems).sort((a, b) => b[1] - a[1]);
+        sorted.forEach(([type, count]) => {
+            const li = document.createElement('li');
+            li.textContent = `${this.capitalize(type)}: ${count}`;
+            list.appendChild(li);
         });
 
-        container.appendChild(chart);
+        container.appendChild(list);
         return container;
+    }
+
+    capitalize(str) {
+        return str.replace(/_/g, ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
     }
 
     showSlide(index) {

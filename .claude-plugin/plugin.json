@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "description": "Generate your year-end Claude Code usage summary - like Spotify Wrapped for coding!",
   "author": {
-    "name": "Matt Solnit"
+    "name": "Matt Solnit",
+    "url": "https://github.com/msolnit"
   },
   "commands": ["./commands/wrapped.md"],
   "license": "MIT",
-  "repository": "https://github.com/yourusername/claude-code-wrapped",
+  "repository": "https://github.com/msolnit/claude-code-wrapped",
   "keywords": ["wrapped", "statistics", "year-end", "summary", "visualization"]
 }

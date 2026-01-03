@@ -18,7 +18,7 @@ Generate your year-end Claude Code usage summary in the style of Spotify Wrapped
 # Install as a Claude Code plugin
 mkdir -p ~/.claude/plugins
 cd ~/.claude/plugins
-git clone https://github.com/yourusername/claude-code-wrapped.git
+git clone https://github.com/msolnit/claude-code-wrapped.git
 
 # Restart Claude Code, then use it:
 /wrapped 2025
@@ -46,7 +46,7 @@ open claude-wrapped-2025.html
 ```bash
 mkdir -p ~/.claude/plugins
 cd ~/.claude/plugins
-git clone https://github.com/yourusername/claude-code-wrapped.git
+git clone https://github.com/msolnit/claude-code-wrapped.git
 ```
 
 After installation, restart Claude Code to load the plugin.

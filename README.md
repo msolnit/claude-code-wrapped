@@ -2,6 +2,8 @@
 
 Generate your year-end Claude Code usage summary in the style of Spotify Wrapped!
 
+**This plugin is 100% vibe-coded. Use at your own risk.**
+
 ## Features
 
 - 📊 Beautiful interactive visualizations with smooth animations

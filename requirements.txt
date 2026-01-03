@@ -1,9 +1,6 @@
-# Claude Code Wrapped Plugin Dependencies
+# Claude Code Wrapped Plugin
 #
-# The plugin version uses Claude Code's built-in AI capabilities,
-# so no external dependencies are required!
+# No external dependencies required!
+# The plugin uses Claude Code's built-in AI capabilities.
 #
-# For the standalone script version (claude_code_wrapped.py), you can optionally install:
-#   pip install anthropic>=0.18.0 python-dotenv>=1.0.0
-#
-# But for the plugin, everything works out of the box with Python 3.7+
+# Works out of the box with Python 3.7+

@@ -20,7 +20,7 @@ cd ~/.claude/plugins
 git clone https://github.com/msolnit/claude-code-wrapped.git
 
 # Restart Claude Code, then use it:
-/wrapped 2025
+/claude-code-wrapped:wrapped 2025
 ```
 
 Your Wrapped will automatically open in your browser! 🎉
@@ -43,13 +43,13 @@ After installation, restart Claude Code to load the plugin.
 
 ```bash
 # Generate wrapped for current year
-/wrapped
+/claude-code-wrapped:wrapped
 
 # Generate for specific year
-/wrapped 2024
+/claude-code-wrapped:wrapped 2024
 ```
 
-The `/wrapped` command will:
+The `/claude-code-wrapped:wrapped` command will:
 1. Collect your Claude Code usage statistics
 2. Analyze your coding patterns with AI insights
 3. Generate an interactive HTML visualization

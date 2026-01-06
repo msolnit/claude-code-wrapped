@@ -791,10 +791,15 @@ class WrappedApp {
 
             if (this.data.llm_insights.archetype) {
                 const archetype = this.data.llm_insights.archetype;
-                const match = archetype.match(/^"?The ([^"]+)"?\\s*-\\s*(.+)$/);
-                if (match) {
-                    const name = match[1].trim();
-                    const description = match[2].trim();
+                // Find first " - " to split name from description
+                const dashIndex = archetype.indexOf(' - ');
+                if (dashIndex > 0) {
+                    let name = archetype.substring(0, dashIndex);
+                    // Remove "The " prefix if present
+                    if (name.startsWith('The ')) {
+                        name = name.substring(4);
+                    }
+                    const description = archetype.substring(dashIndex + 3);
                     const emoji = this.getArchetypeEmoji(name);
                     slides.push({
                         id: 'archetype',
